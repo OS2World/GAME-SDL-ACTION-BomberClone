@@ -1,13 +1,15 @@
 # BomberClone for ArcaOS / OS/2
 
 BomberClone is an open-source clone of the classic Bomberman game. This is the
-ArcaOS / OS/2 port based on upstream version 0.11.9.1.
+ArcaOS / OS/2 port based on upstream version 0.11.9.
 
 ![BomberClone ScreenShot](/doc/BomberClone.png)
 
 ## Version
 
-**0.11.9.1 – ArcaOS Release 1**
+**0.12.0** (SDL3), based on upstream 0.11.9.
+
+`bldlevel bomberclone.exe` shows the version of a build.
 
 ## License
 
@@ -53,10 +55,20 @@ Game data must be located in the `data/` subdirectory next to the executable.
 
 - Starting a LAN network game requires the **Notify Gamemaster** option to be
   disabled.
+- Multiplayer compares the network protocol version, which is still 0.11.9, so
+  0.12.0 should be able to play with 0.11.9 builds.  This has not been tested.
 - The game uses UDP port 11000 by default. Make sure this port is open if
   playing over a network.
 
 ## ArcaOS Port — Change Log
+
+### 0.12.0 (2026-12-26)
+
+- Moved from SDL2 to SDL3, SDL3\_image and SDL3\_mixer.
+- XM and MOD music plays, using an `sdl3mix.dll` built with libxmp.
+- The window is created from window properties so that it starts centred.
+- The game now closes the mixer and calls `SDL_Quit()` on exit.
+- Added a BLDLEVEL signature to `bomberclone.exe`.
 
 ### Release 1 (2026-08-18) — upstream 0.11.9.1
 

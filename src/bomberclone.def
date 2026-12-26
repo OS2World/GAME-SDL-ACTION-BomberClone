@@ -1,3 +1,4 @@
 NAME bomberclone WINDOWAPI
-DESCRIPTION 'BomberClone (SDL3 ArcaOS port)'
+; BLDLEVEL string: keep the version in step with VERSION in makefile.os2
+DESCRIPTION '@#OS2World:0.12.0#@##1## 26 Dec 2026 12:00:00      ARCADEV::::::@@BomberClone for ArcaOS (SDL3)'
 STACKSIZE 524288

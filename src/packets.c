@@ -82,6 +82,10 @@ void do_error (struct pkg_error *data, _net_addr * addr) {
  * 2) find free playerslot and add the player there
  * 3) send to all players the new playerid
  */
+/* Version of the network protocol, checked when a player joins.  It stays at
+   upstream's 0.11.9 while the packets are unchanged, whatever VERSION says. */
+#define NET_VERSION "0.11.9"
+
 void do_joingame (struct pkg_joingame *p_jg, _net_addr * addr) {
     _player *pl;
     int i,
@@ -92,7 +96,7 @@ void do_joingame (struct pkg_joingame *p_jg, _net_addr * addr) {
 
     d_printf ("do_joingame (From:%s:%s Player(name:%s) addr:%p\n", addr->host, addr->port, p_jg->name, addr);
 
-    sscanf (VERSION, "%d.%d.%d", &vma, &vmi, &vsu);
+    sscanf (NET_VERSION, "%d.%d.%d", &vma, &vmi, &vsu);
 
     /* Do some basic checks befor we accept this data packet
      * 1) check if we are a server */
@@ -103,7 +107,7 @@ void do_joingame (struct pkg_joingame *p_jg, _net_addr * addr) {
     }
     /* 2) check the version */
     if (p_jg->ver_sub != vsu || p_jg->ver_major != vma || p_jg->ver_minor != vmi) {
-        sprintf (text, "Version Error - Host/Server Version: %s", VERSION);
+        sprintf (text, "Version Error - Host/Server Version: %s", NET_VERSION);
         send_error (addr, text);
         return;
     }
@@ -209,7 +213,7 @@ void send_joingame (_net_addr * addr, char *name, int secondplayer) {
 
     d_printf ("send_joingame SendTo: %s:%s (Name:%16s)\n", addr->host, addr->port, name);
 
-    sscanf (VERSION, "%d.%d.%d", &vma, &vmi, &vsu);
+    sscanf (NET_VERSION, "%d.%d.%d", &vma, &vmi, &vsu);
 
     p_jg.h.typ = PKG_joingame;
     p_jg.h.flags = PKGF_ackreq;

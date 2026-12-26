@@ -9,7 +9,7 @@ CFLAGS  = -O2 -mstackrealign -Wall -Wno-format-truncation \
           -I$(SDL3DIR)/addons/image/include \
           -I$(SDL3DIR)/addons/mixer/include \
           -DPACKAGE_DATA_DIR=\"./data\" \
-          -DVERSION=\"0.11.9.1\" \
+          -DVERSION=\"0.12.0\" \
           -DHAVE_SDL_MIXER=1 \
           -D__OS2__
 LDFLAGS = -Zomf -Zhigh-mem -Zmap
