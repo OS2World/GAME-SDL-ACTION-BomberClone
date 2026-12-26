@@ -7,7 +7,7 @@
 #include "ogcache-client.h"
 #include "menu.h"
 #include "keyb.h"
-#include "SDL.h"
+#include <SDL3/SDL.h>
 
 BCGameKeys keyb_gamekeys;
 BCGameJoystick joy_keys[2];
@@ -184,7 +184,7 @@ void keyb_config_joypad (int key) {
 
 	if (joy[0] == NULL || key < 0 || key >= BCK_max) return;
 
-	SDL_JoystickUpdate ();
+	SDL_UpdateJoysticks ();
 
 	menu_displaytext ("Joypad Config", "Please press the new key\nfor this function.");
 
@@ -201,12 +201,11 @@ void keyb_config_joypad (int key) {
 		}
 
 		// eventstate = s_fetchevent (&event);
-		SDL_JoystickEventState ( SDL_QUERY ); // js
-		SDL_JoystickUpdate ();
+		SDL_UpdateJoysticks ();
 		
 		for ( j = 0; j < 2; j++)
-			for ( i=0; i < SDL_JoystickNumButtons ( joy[j] ); ++i ) {
-				n = SDL_JoystickGetButton ( joy[j], i );
+			for ( i=0; i < SDL_GetNumJoystickButtons ( joy[j] ); ++i ) {
+				n = SDL_GetJoystickButton ( joy[j], i );
 				// 2 .. bomb
 				/* Sadly every other controller enumberates different */
 				if (n != 0) {
@@ -222,7 +221,7 @@ void keyb_config_joypad (int key) {
 		
 		if (eventstate >= 1) {
 			switch (event.type) {
-				case (SDL_QUIT):
+				case (SDL_EVENT_QUIT):
 					bman.state = GS_quit;
 					done = 1;
 					break;
@@ -265,12 +264,12 @@ void keyb_config_readkey (int key) {
 
         if (eventstate >= 1) {
             switch (event.type) {
-            case (SDL_QUIT):
+            case (SDL_EVENT_QUIT):
                 bman.state = GS_quit;
                 done = 1;
                 break;
-            case (SDL_KEYDOWN): /* focus next element */
-				newkey = event.key.keysym.sym;
+            case (SDL_EVENT_KEY_DOWN): /* focus next element */
+				newkey = event.key.key;
 				done = 1;
 				break;
             }
@@ -391,9 +390,15 @@ void keyb_init () {
 	memset (keyb_gamekeys.state, 0, sizeof (Uint8) * BCK_max);
 	joy[0] = joy[1] = NULL;
 
-	joy[0] = SDL_JoystickOpen (0);
-	if (joy[0])
-		joy[1] = SDL_JoystickOpen (1);
+	/* SDL3 opens joysticks by instance ID, not by device index */
+	{
+		int count = 0, i;
+		SDL_JoystickID *ids = SDL_GetJoysticks (&count);
+
+		for (i = 0; i < 2 && i < count; i++)
+			joy[i] = SDL_OpenJoystick (ids[i]);
+		SDL_free (ids);
+	}
 };
 
 
@@ -403,11 +408,10 @@ void keyb_init () {
 void keyb_loop (SDL_Event *event) {
 	int j, i, offset = 0;
 
-	const Uint8 *keys = SDL_GetKeyboardState (NULL);
+	const bool *keys = SDL_GetKeyboardState (NULL);
 
 	if (joy[0]) {
-		SDL_JoystickEventState ( SDL_QUERY ); // js
-		SDL_JoystickUpdate ();
+		SDL_UpdateJoysticks ();
 	}
 
 	/* copy the state into the old state */
@@ -416,8 +420,8 @@ void keyb_loop (SDL_Event *event) {
 	
 	for (j = 0; j < 2; j++) {
 		if (joy[j]) {
-			for ( i=0; i < SDL_JoystickNumButtons (joy[j]); ++i ) {
-				unsigned int n = SDL_JoystickGetButton (joy[j], i);
+			for ( i=0; i < SDL_GetNumJoystickButtons (joy[j]); ++i ) {
+				unsigned int n = SDL_GetJoystickButton (joy[j], i);
 				/* Sadly every other controller enumberates different */
 				if (n != 0 && i == joy_keys[j].drop)
 					keyb_gamekeys.state[offset + BCPK_drop] |= 1;
@@ -425,8 +429,8 @@ void keyb_loop (SDL_Event *event) {
 					keyb_gamekeys.state[offset + BCPK_special] |= 1;
 			}
 
-			for (  i=0; i < SDL_JoystickNumAxes ( joy[j] ); ++i )  {
-				signed short a = SDL_JoystickGetAxis ( joy[j], i );
+			for (  i=0; i < SDL_GetNumJoystickAxes ( joy[j] ); ++i )  {
+				signed short a = SDL_GetJoystickAxis ( joy[j], i );
 				/*
 				 X -> Axis 0
 				 Y -> Axis 1
@@ -451,9 +455,9 @@ void keyb_loop (SDL_Event *event) {
 	
 	/* read the new state of the pressed keys */
 	for (i = 0; i < BCK_max; i++) {
-		SDL_Scancode sc = SDL_GetScancodeFromKey (keyb_gamekeys.keycode[i]);
+		SDL_Scancode sc = SDL_GetScancodeFromKey (keyb_gamekeys.keycode[i], NULL);
 		if (keyb_gamekeys.keycode[i] >= 'A' && keyb_gamekeys.keycode[i] <= 'Z') {
-			SDL_Scancode sc2 = SDL_GetScancodeFromKey (tolower (keyb_gamekeys.keycode[i]));
+			SDL_Scancode sc2 = SDL_GetScancodeFromKey (tolower (keyb_gamekeys.keycode[i]), NULL);
 			if (keys[sc] || keys[sc2])
 				keyb_gamekeys.state[i] |= 1;
 		}

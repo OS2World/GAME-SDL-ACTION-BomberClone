@@ -194,7 +194,7 @@ chat_show (int x, int y, int w, int h)
     if (chat.oldscreen != NULL) {
 		gfx_blitupdaterectadd (&chat.window);
         SDL_BlitSurface (chat.oldscreen, NULL, gfx.screen, &chat.window);
-        SDL_FreeSurface (chat.oldscreen);
+        SDL_DestroySurface (chat.oldscreen);
 		chat.oldscreen = NULL;
     }
 	

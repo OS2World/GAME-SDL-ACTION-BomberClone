@@ -33,8 +33,8 @@
 	#include <sys/types.h>
 	#include <dirent.h>
 #endif
-#include <SDL.h>
-#include <SDL_image.h>
+#include <SDL3/SDL.h>
+#include <SDL3_image/SDL_image.h>
 
 #if HAVE_CONFIG_H
 #include "config.h"

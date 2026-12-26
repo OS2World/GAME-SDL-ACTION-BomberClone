@@ -60,7 +60,7 @@ menu_delete (_menu * menu)
 	gfx_blitdraw ();   // to make sure nothing is left in the blitbuffer
     gfx_restorescreen (menu->oldscreen, &menu->oldscreenpos);
     gfx_blitdraw ();
-    SDL_FreeSurface (menu->oldscreen);
+    SDL_DestroySurface (menu->oldscreen);
 
     free (menu);
 
@@ -437,31 +437,31 @@ menu_focus_id (_menu * menu, int id)
 int
 menu_event_loop (_menu * menu, SDL_Event * event, int eventstate)
 {
-    const Uint8 *keys;
+    const bool *keys;
     int done = 0;
 	
     if (eventstate >= 1) {
 		
 		/* make sure no old key is disturbing us */
-		if (event->type != SDL_KEYDOWN)
+		if (event->type != SDL_EVENT_KEY_DOWN)
 			menu->oldkey = 0;
 
         switch (event->type) {
-        case (SDL_QUIT):
+        case (SDL_EVENT_QUIT):
             bman.state = GS_quit;
             done = 1;
             return -1;
             break;
-        case (SDL_KEYDOWN):    /* focus next element */
-            if (menu->oldkey == 0 && event->key.keysym.sym == SDLK_TAB) {
+        case (SDL_EVENT_KEY_DOWN):    /* focus next element */
+            if (menu->oldkey == 0 && event->key.key == SDLK_TAB) {
                 keys = SDL_GetKeyboardState (NULL);
-                if (keys[SDL_GetScancodeFromKey(SDLK_LSHIFT)] || keys[SDL_GetScancodeFromKey(SDLK_RSHIFT)])
+                if (keys[SDL_GetScancodeFromKey(SDLK_LSHIFT, NULL)] || keys[SDL_GetScancodeFromKey(SDLK_RSHIFT, NULL)])
                     menu_focus_prev (menu);
                 else
                     menu_focus_next (menu);
                 break;
             }
-            else if (menu->oldkey == 0 && event->key.keysym.sym == SDLK_ESCAPE) {
+            else if (menu->oldkey == 0 && event->key.key == SDLK_ESCAPE) {
                 return -1;
                 break;
             }
@@ -735,7 +735,7 @@ menu_displaytext (char *title, char *fmt, ...)
     menu->looprunning = 1;
     menu_draw (menu);
     gfx_blitdraw ();
-    SDL_FreeSurface (menu->oldscreen);
+    SDL_DestroySurface (menu->oldscreen);
     menu->oldscreen = NULL;
     menu->menuitems[0].next = NULL;
     menu->items = NULL;

@@ -5,6 +5,17 @@
 
 _snd snd;
 
+#if HAVE_SDL_MIXER
+#define SND_TRACKS 16
+/* the gains match the old Mix_Volume (96) and Mix_VolumeMusic (48) of 128 */
+#define SND_GAIN_SAMPLE (96.0f / 128.0f)
+#define SND_GAIN_MUSIC  (48.0f / 128.0f)
+
+static MIX_Mixer *mixer = NULL;
+static MIX_Track *sfx_track[SND_TRACKS];
+static MIX_Track *music_track = NULL;
+#endif
+
 
 /* display the sound options */
 void
@@ -49,8 +60,18 @@ void
 snd_play (int samplenr)
 {
 #if HAVE_SDL_MIXER
-    if (samplenr < SND_max && snd.inited && snd.sample[samplenr] != NULL && snd.playsound)
-        Mix_PlayChannel (-1, snd.sample[samplenr], 0);
+    int i;
+
+    if (samplenr < SND_max && snd.inited && snd.sample[samplenr] != NULL && snd.playsound) {
+        /* use the first idle track, drop the sound if all are busy */
+        for (i = 0; i < SND_TRACKS; i++)
+            if (sfx_track[i] != NULL && !MIX_TrackPlaying (sfx_track[i])) {
+                if (!MIX_SetTrackAudio (sfx_track[i], snd.sample[samplenr])
+                    || !MIX_PlayTrack (sfx_track[i], 0))
+                    fprintf (stderr, "BomberClone: MIX_PlayTrack failed: %s\n", SDL_GetError ());
+                break;
+            }
+    }
 #endif
 };
 
@@ -60,9 +81,13 @@ void
 snd_music_start ()
 {
 #if HAVE_SDL_MIXER
-    if (snd.inited && snd.music != NULL && snd.playmusic) {
-        if (Mix_PlayMusic (snd.music, -1) < 0)
-            fprintf (stderr, "BomberClone: Mix_PlayMusic failed: %s\n", Mix_GetError ());
+    if (snd.inited && music_track != NULL && snd.music != NULL && snd.playmusic) {
+        SDL_PropertiesID props = SDL_CreateProperties ();
+
+        SDL_SetNumberProperty (props, MIX_PROP_PLAY_LOOPS_NUMBER, -1);
+        if (!MIX_SetTrackAudio (music_track, snd.music) || !MIX_PlayTrack (music_track, props))
+            fprintf (stderr, "BomberClone: MIX_PlayTrack failed: %s\n", SDL_GetError ());
+        SDL_DestroyProperties (props);
     }
 #endif
 };
@@ -72,8 +97,8 @@ void
 snd_music_stop ()
 {
 #if HAVE_SDL_MIXER
-    if (snd.inited)
-        Mix_HaltMusic ();
+    if (snd.inited && music_track != NULL)
+        MIX_StopTrack (music_track, 0);
 #endif
 };
 
@@ -82,28 +107,50 @@ void
 snd_init ()
 {
 #if HAVE_SDL_MIXER
+    SDL_AudioSpec spec;
     int i, n;
 
-    if (Mix_OpenAudio (snd.audio_rate, snd.audio_format, snd.audio_channels, 4096) < 0) {
-        fprintf (stderr, "BomberClone: Couldn't open audio mixer: %s\n", SDL_GetError ());
+    if (!MIX_Init ()) {
+        fprintf (stderr, "BomberClone: Couldn't init the audio mixer: %s\n", SDL_GetError ());
         snd.inited = 0;
         return;
     }
 
-    Mix_AllocateChannels (16);
-    Mix_QuerySpec (&snd.audio_rate, &snd.audio_format, &snd.audio_channels);
+    spec.freq = snd.audio_rate;
+    spec.format = (SDL_AudioFormat) snd.audio_format;
+    spec.channels = snd.audio_channels;
+
+    mixer = MIX_CreateMixerDevice (SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec);
+    if (mixer == NULL) {
+        fprintf (stderr, "BomberClone: Couldn't open audio mixer: %s\n", SDL_GetError ());
+        MIX_Quit ();
+        snd.inited = 0;
+        return;
+    }
+
+    if (MIX_GetMixerFormat (mixer, &spec)) {
+        snd.audio_rate = spec.freq;
+        snd.audio_format = spec.format;
+        snd.audio_channels = spec.channels;
+    }
     fprintf (stderr, "BomberClone: audio %d Hz %d bit %s\n",
-             snd.audio_rate, (snd.audio_format & 0xFF),
+             snd.audio_rate, (int) SDL_AUDIO_BITSIZE (snd.audio_format),
              (snd.audio_channels > 1 ? "stereo" : "mono"));
 
-    n = Mix_GetNumMusicDecoders ();
-    fprintf (stderr, "BomberClone: music decoders (%d):", n);
+    n = MIX_GetNumAudioDecoders ();
+    fprintf (stderr, "BomberClone: audio decoders (%d):", n);
     for (i = 0; i < n; i++)
-        fprintf (stderr, " %s", Mix_GetMusicDecoder (i));
+        fprintf (stderr, " %s", MIX_GetAudioDecoder (i));
     fprintf (stderr, "\n");
 
-    Mix_Volume (-1, 96);
-    Mix_VolumeMusic (48);
+    for (i = 0; i < SND_TRACKS; i++) {
+        sfx_track[i] = MIX_CreateTrack (mixer);
+        if (sfx_track[i] != NULL)
+            MIX_SetTrackGain (sfx_track[i], SND_GAIN_SAMPLE);
+    }
+    music_track = MIX_CreateTrack (mixer);
+    if (music_track != NULL)
+        MIX_SetTrackGain (music_track, SND_GAIN_MUSIC);
 
     snd.inited = 1;
 #endif
@@ -114,9 +161,17 @@ snd_init ()
 void
 snd_shutdown () {
 #if HAVE_SDL_MIXER
+	int i;
+
 	if (snd.inited) {
 		snd.inited = 0;
-		Mix_CloseAudio ();
+		/* destroying the mixer also destroys its tracks */
+		MIX_DestroyMixer (mixer);
+		mixer = NULL;
+		music_track = NULL;
+		for (i = 0; i < SND_TRACKS; i++)
+			sfx_track[i] = NULL;
+		MIX_Quit ();
 	}
 #endif
 	return;
@@ -147,6 +202,9 @@ snd_load (char *tilesetname)
 	_direntry *destart, *de;
     int i, max, sel;
 
+    if (!snd.inited)
+        return;
+
     // load samples
     d_printf ("Loading Audioset\n");
 
@@ -165,10 +223,10 @@ snd_load (char *tilesetname)
 
         /* try loading the sample from the tileset or the default */
         snprintf (fullname, sizeof (fullname), "%s/tileset/%s/%s", bman.datapath, tilesetname, filename);
-        if ((snd.sample[i] = Mix_LoadWAV (fullname)) == NULL) {
+        if ((snd.sample[i] = MIX_LoadAudio (mixer, fullname, true)) == NULL) {
             snprintf (fullname, sizeof (fullname), "%s/tileset/default/%s", bman.datapath, filename);
-            if ((snd.sample[i] = Mix_LoadWAV (fullname)) == NULL)
-                d_printf ("Couldn't load %s: %s\n", fullname, SDL_GetError ());
+            if ((snd.sample[i] = MIX_LoadAudio (mixer, fullname, true)) == NULL)
+                fprintf (stderr, "BomberClone: couldn't load %s: %s\n", fullname, SDL_GetError ());
         }
     }
 
@@ -190,16 +248,17 @@ snd_load (char *tilesetname)
 				if (de->name[0] != '.' && (de->flags & DF_file) == DF_file && is_music_file (de->name)) {
 					if (cnt++ == target) {
 						snprintf (fullname, sizeof (fullname), "%s/music/%s", bman.datapath, de->name);
-						snd.music = Mix_LoadMUS (fullname);
+						snd.music = MIX_LoadAudio (mixer, fullname, false);
+						if (snd.music != NULL)
+							fprintf (stderr, "BomberClone: music %s\n", fullname);
 						break;
 					}
 				}
 			}
 		}
 		if (snd.music == NULL)
-			fprintf (stderr, "BomberClone: No music could be loaded from data/music/."
-			         " SDL_mixer decoders available: CMD WAVE."
-			         " Convert XM/MOD files to WAV for music support.\n");
+			fprintf (stderr, "BomberClone: No music could be loaded from data/music/: %s\n",
+			         SDL_GetError ());
 	}
 
 #endif
@@ -215,12 +274,12 @@ snd_free ()
 
     for (i = 0; i < SND_max; i++) {
         if (snd.sample[i] != NULL)
-            Mix_FreeChunk (snd.sample[i]);
+            MIX_DestroyAudio (snd.sample[i]);
         snd.sample[i] = NULL;
     }
 
     if (snd.music != NULL)
-        Mix_FreeMusic (snd.music);
+        MIX_DestroyAudio (snd.music);
     snd.music = NULL;
 #endif
 };

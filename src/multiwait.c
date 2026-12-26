@@ -93,7 +93,7 @@ static void mw_keys_loop () {
 	if (keyb_gamekeys.state[BCK_fullscreen]  && !keyb_gamekeys.old[BCK_fullscreen]) {
         /* Switch Fullscreen */
 		gfx.fullscreen = !gfx.fullscreen;
-		SDL_SetWindowFullscreen (gfx.window, gfx.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+		SDL_SetWindowFullscreen (gfx.window, gfx.fullscreen != 0);
 		gfx_present ();
         bman.updatestatusbar = 1; // force an update
 		bman.updatestatusbar = 1;
@@ -226,7 +226,7 @@ void wait_for_players () {
 	do {
         if (s_fetchevent (&event) != 0)
             switch (event.type) {
-	            case (SDL_QUIT):
+	            case (SDL_EVENT_QUIT):
     	            bman.state = GS_quit;
 					break;
             }

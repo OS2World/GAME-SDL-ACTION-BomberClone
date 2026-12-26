@@ -90,12 +90,12 @@ void menu_draw_button (_menuitem *mi) {
  * Return: 1 - if the button was pressed (With Enter) */
 int menu_event_button (_menuitem *mi, SDL_Event *event) {
 	switch (event->type) {
-		case (SDL_KEYDOWN): /* key was pressed */
-			if (event->key.keysym.sym == SDLK_LEFT || event->key.keysym.sym == SDLK_UP) 
+		case (SDL_EVENT_KEY_DOWN): /* key was pressed */
+			if (event->key.key == SDLK_LEFT || event->key.key == SDLK_UP) 
 				menu_focus_prev ((_menu *)mi->menu);
-			else if (event->key.keysym.sym == SDLK_RIGHT || event->key.keysym.sym == SDLK_DOWN) 
+			else if (event->key.key == SDLK_RIGHT || event->key.key == SDLK_DOWN) 
 				menu_focus_next ((_menu *)mi->menu);
-			else if (event->key.keysym.sym == SDLK_RETURN || event->key.keysym.sym == SDLK_LCTRL || event->key.keysym.sym == SDLK_RCTRL)
+			else if (event->key.key == SDLK_RETURN || event->key.key == SDLK_LCTRL || event->key.key == SDLK_RCTRL)
 				return 1;
 			break;
 	}

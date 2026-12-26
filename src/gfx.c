@@ -67,14 +67,14 @@ gfx_load_players (int sx, int sy)
 			
             tmpimage1 = scale_image (tmpimage, gfx.players[i].ani.w * 4, gfx.players[i].ani.frames * gfx.players[i].ani.h);
             getRGBpixel (tmpimage1, 0, 0, &r, &g, &b);
-            SDL_SetColorKey (tmpimage1, SDL_TRUE, SDL_MapRGB (tmpimage1->format, r, g, b));
+            SDL_SetSurfaceColorKey (tmpimage1, true, SDL_MapSurfaceRGB (tmpimage1, r, g, b));
 		    gfx.players[i].ani.image = SDL_DisplayFormat (tmpimage1);
-            SDL_FreeSurface (tmpimage1);
+            SDL_DestroySurface (tmpimage1);
 	    
 	    /* calculate the numbers of images for the animation */
 	    gfx.players[i].offset.x = (sx - gfx.players[i].ani.w) / 2;
 	    gfx.players[i].offset.y = -sy;
-	    SDL_FreeSurface (tmpimage);
+	    SDL_DestroySurface (tmpimage);
         }
     }
 
@@ -90,10 +90,10 @@ gfx_load_players (int sx, int sy)
     gfx.dead.frames = tmpimage->h / (2* GFX_IMGSIZE);
     tmpimage1 = scale_image (tmpimage, ((2 * sx * tmpimage->w) / (2 * GFX_IMGSIZE)), gfx.dead.frames * (2 * sy));
     getRGBpixel (tmpimage1, 0, 0, &r, &g, &b);
-    SDL_SetColorKey (tmpimage1, SDL_TRUE, SDL_MapRGB (tmpimage1->format, r, g, b));
+    SDL_SetSurfaceColorKey (tmpimage1, true, SDL_MapSurfaceRGB (tmpimage1, r, g, b));
     gfx.dead.image = SDL_DisplayFormat (tmpimage1);
-    SDL_FreeSurface (tmpimage1);
-    SDL_FreeSurface (tmpimage);
+    SDL_DestroySurface (tmpimage1);
+    SDL_DestroySurface (tmpimage);
     
     /* load the illnessthing */
     snprintf (filename, sizeof (filename), "%s/player/playersick.png", bman.datapath);
@@ -105,10 +105,10 @@ gfx_load_players (int sx, int sy)
     gfx.ill.frames = tmpimage->h / (2 * GFX_IMGSIZE);
     tmpimage1 = scale_image (tmpimage, (2 * sx * tmpimage->w) / (2 * GFX_IMGSIZE), gfx.ill.frames * (2 * sy));
     getRGBpixel (tmpimage1, 0, 0, &r, &g, &b);
-    SDL_SetColorKey (tmpimage1, SDL_TRUE, SDL_MapRGB (tmpimage1->format, r, g, b));
+    SDL_SetSurfaceColorKey (tmpimage1, true, SDL_MapSurfaceRGB (tmpimage1, r, g, b));
     gfx.ill.image = SDL_DisplayFormat (tmpimage1);
-    SDL_FreeSurface (tmpimage);
-    SDL_FreeSurface (tmpimage1);
+    SDL_DestroySurface (tmpimage);
+    SDL_DestroySurface (tmpimage1);
    
     /* load the respawn gfx */
     snprintf (filename, sizeof (filename), "%s/player/respawn.png", bman.datapath);
@@ -119,7 +119,7 @@ gfx_load_players (int sx, int sy)
     }
     gfx.respawn.frames = tmpimage->h / (2 * GFX_IMGSIZE);
     gfx.respawn.image  = scale_image (tmpimage, (2 * sx * tmpimage->w) / (2 * GFX_IMGSIZE), gfx.respawn.frames * (2 * sy)); 
-    SDL_FreeSurface (tmpimage);
+    SDL_DestroySurface (tmpimage);
 };
 
 
@@ -133,16 +133,16 @@ gfx_free_players ()
 	
     for (i = 0; i < gfx.player_gfx_count; i++) {
         if (gfx.players[i].ani.image != NULL)
-            SDL_FreeSurface (gfx.players[i].ani.image);
+            SDL_DestroySurface (gfx.players[i].ani.image);
         gfx.players[i].ani.image = NULL;
     }
 
     if (gfx.dead.image != NULL)
-        SDL_FreeSurface (gfx.dead.image);
+        SDL_DestroySurface (gfx.dead.image);
     if (gfx.ill.image != NULL)
-        SDL_FreeSurface (gfx.ill.image);
+        SDL_DestroySurface (gfx.ill.image);
     if (gfx.respawn.image != NULL)
-        SDL_FreeSurface (gfx.respawn.image);
+        SDL_DestroySurface (gfx.respawn.image);
 }
 
 
@@ -156,18 +156,26 @@ gfx_init ()
     if (gfx.res.y < 768)  gfx.res.y = 768;
 
     if (gfx.window == NULL) {
-        gfx.window = SDL_CreateWindow ("Bomberclone",
-                         SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                         gfx.res.x, gfx.res.y,
-                         gfx.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+        /* SDL3 only takes a start position through window properties */
+        SDL_PropertiesID props = SDL_CreateProperties ();
+
+        SDL_SetStringProperty (props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, "Bomberclone");
+        SDL_SetNumberProperty (props, SDL_PROP_WINDOW_CREATE_X_NUMBER, SDL_WINDOWPOS_CENTERED);
+        SDL_SetNumberProperty (props, SDL_PROP_WINDOW_CREATE_Y_NUMBER, SDL_WINDOWPOS_CENTERED);
+        SDL_SetNumberProperty (props, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, gfx.res.x);
+        SDL_SetNumberProperty (props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, gfx.res.y);
+        SDL_SetBooleanProperty (props, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, gfx.fullscreen != 0);
+        gfx.window = SDL_CreateWindowWithProperties (props);
+        SDL_DestroyProperties (props);
         if (gfx.window == NULL) {
             d_printf ("Unable to create window: %s\n", SDL_GetError ());
             return;
         }
     } else {
         SDL_SetWindowSize (gfx.window, gfx.res.x, gfx.res.y);
-        SDL_SetWindowFullscreen (gfx.window, gfx.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+        SDL_SetWindowFullscreen (gfx.window, gfx.fullscreen != 0);
     }
+    SDL_SyncWindow (gfx.window);
     {
         SDL_Surface *wsurf = SDL_GetWindowSurface (gfx.window);
         if (wsurf == NULL) {
@@ -175,21 +183,16 @@ gfx_init ()
             return;
         }
         if (gfx.screen != NULL) {
-            SDL_FreeSurface (gfx.screen);
+            SDL_DestroySurface (gfx.screen);
             gfx.screen = NULL;
         }
-        gfx.screen = SDL_CreateRGBSurface (0, gfx.res.x, gfx.res.y,
-                                            wsurf->format->BitsPerPixel,
-                                            wsurf->format->Rmask,
-                                            wsurf->format->Gmask,
-                                            wsurf->format->Bmask,
-                                            wsurf->format->Amask);
+        gfx.screen = SDL_CreateSurface (gfx.res.x, gfx.res.y, wsurf->format);
         if (gfx.screen == NULL) {
             d_printf ("Unable to create virtual screen: %s\n", SDL_GetError ());
             return;
         }
     }
-    SDL_ShowCursor (SDL_DISABLE);
+    SDL_HideCursor ();
 	
 	/* delete small gfx und the menu player gfx */
 	gfx.player_gfx_count = gfx_get_nr_of_playergfx();
@@ -222,8 +225,8 @@ gfx_present ()
         r.h = (int)(gfx.screen->h * scale);
         r.x = (dst->w - r.w) / 2;
         r.y = (dst->h - r.h) / 2;
-        SDL_FillRect (dst, NULL, 0);
-        SDL_BlitScaled (gfx.screen, NULL, dst, &r);
+        SDL_FillSurfaceRect (dst, NULL, 0);
+        SDL_BlitSurfaceScaled (gfx.screen, NULL, dst, &r, SDL_SCALEMODE_NEAREST);
     } else {
         SDL_BlitSurface (gfx.screen, NULL, dst, NULL);
     }
@@ -247,10 +250,10 @@ gfx_loaddata ()
     	exit (1);
     }
     tmpimage1 = scale_image (tmpimage, gfx.res.x, gfx.res.y);
-    SDL_FreeSurface (tmpimage);
-    SDL_SetColorKey (tmpimage1, SDL_TRUE, SDL_MapRGB (tmpimage1->format, 255, 255, 0));
+    SDL_DestroySurface (tmpimage);
+    SDL_SetSurfaceColorKey (tmpimage1, true, SDL_MapSurfaceRGB (tmpimage1, 255, 255, 0));
     gfx.logo = SDL_DisplayFormat (tmpimage1);
-    SDL_FreeSurface (tmpimage1);
+    SDL_DestroySurface (tmpimage1);
 
 	font_load ();
 	
@@ -273,9 +276,9 @@ gfx_loaddata ()
 	    	    printf ("Can't load image: %s\n", SDL_GetError ());
     	    	exit (1);
 	    	}
-		    SDL_SetColorKey (tmpimage, SDL_TRUE, SDL_MapRGB (tmpimage->format, 255, 255, 255));
+		    SDL_SetSurfaceColorKey (tmpimage, true, SDL_MapSurfaceRGB (tmpimage, 255, 255, 255));
     		menubuttonimages[j][i] = SDL_DisplayFormat (tmpimage);
-	    	SDL_FreeSurface (tmpimage);
+	    	SDL_DestroySurface (tmpimage);
 	}
 
 	/* load menu buttongraphic */
@@ -287,9 +290,9 @@ gfx_loaddata ()
 	    	    printf ("Can't load image: %s\n", SDL_GetError ());
     	    	exit (1);
 	    	}
-		    SDL_SetColorKey (tmpimage, SDL_TRUE, SDL_MapRGB (tmpimage->format, 255, 255, 255));
+		    SDL_SetSurfaceColorKey (tmpimage, true, SDL_MapSurfaceRGB (tmpimage, 255, 255, 255));
     		menuentryimages[j][i] = SDL_DisplayFormat (tmpimage);
-	    	SDL_FreeSurface (tmpimage);
+	    	SDL_DestroySurface (tmpimage);
 	}
 	
 	/* load menu listgraphic */
@@ -301,9 +304,9 @@ gfx_loaddata ()
 	    	    printf ("Can't load image: %s\n", SDL_GetError ());
     	    	exit (1);
 	    	}
-		    SDL_SetColorKey (tmpimage, SDL_TRUE, SDL_MapRGB (tmpimage->format, 255, 255, 255));
+		    SDL_SetSurfaceColorKey (tmpimage, true, SDL_MapSurfaceRGB (tmpimage, 255, 255, 255));
     		menulistimages[j][i] = SDL_DisplayFormat (tmpimage);
-	    	SDL_FreeSurface (tmpimage);
+	    	SDL_DestroySurface (tmpimage);
 	}
 	
 	/* load menuselect animation */
@@ -346,27 +349,27 @@ static void gfx_load_menusmall_players () {
 			rect.h = GFX_PLAYERIMGSIZE_Y;
 			img = gfx_copyfrom (orgimg, &rect);
 			
-			SDL_FreeSurface (orgimg);
+			SDL_DestroySurface (orgimg);
 			
 			/* small image */
 			sfkt = (float)(((float)(GFX_SMALLPLAYERIMGSIZE_X * 2)) / ((float)img->h));
 			if (gfx.players[i].small_image == NULL) {
 				tmpimg = scale_image (img, (int)(((float)img->w)*sfkt), GFX_SMALLPLAYERIMGSIZE_X * 2);
             	getRGBpixel (tmpimg, 0, 0, &r, &g, &b);
-		        SDL_SetColorKey (tmpimg, SDL_TRUE, SDL_MapRGB (tmpimg->format, r, g, b));
+		        SDL_SetSurfaceColorKey (tmpimg, true, SDL_MapSurfaceRGB (tmpimg, r, g, b));
 				gfx.players[i].small_image = SDL_DisplayFormat (tmpimg);
-				SDL_FreeSurface (tmpimg);
+				SDL_DestroySurface (tmpimg);
 			}
 			/* menu image */
 			sfkt = (float)(((float)(GFX_MENUPLAYERIMGSIZE_X * 2)) / ((float)img->h));
 			if (gfx.players[i].menu_image == NULL) {
 				tmpimg = scale_image (img, (int)(((float)img->w)*sfkt), GFX_MENUPLAYERIMGSIZE_X * 2);
 	            getRGBpixel (tmpimg, 0, 0, &r, &g, &b);
-		        SDL_SetColorKey (tmpimg, SDL_TRUE, SDL_MapRGB (tmpimg->format, r, g, b));
+		        SDL_SetSurfaceColorKey (tmpimg, true, SDL_MapSurfaceRGB (tmpimg, r, g, b));
 				gfx.players[i].menu_image = SDL_DisplayFormat (tmpimg);
-				SDL_FreeSurface (tmpimg);
+				SDL_DestroySurface (tmpimg);
 			}
-			SDL_FreeSurface (img);
+			SDL_DestroySurface (img);
 		}
 	}
 	
@@ -382,7 +385,7 @@ static void gfx_load_menusmall_players () {
 	sfkt = (float)(((float)(GFX_SMALLPLAYERIMGSIZE_X * 2)) / ((float)orgimg->h));
 	gfx.ghost_small = scale_image (orgimg, (int)(((float)orgimg->w)*sfkt), GFX_SMALLPLAYERIMGSIZE_X * 2);
 
-	SDL_FreeSurface (orgimg);
+	SDL_DestroySurface (orgimg);
 }
 
 
@@ -397,7 +400,7 @@ static void gfx_load_fieldtype_menu () {
 	SDL_Rect rect;
 	
 	for (i = 0; i < FT_max; i++) {
-		if (gfx.menu_field[i]!=NULL) SDL_FreeSurface (gfx.menu_field[i]);
+		if (gfx.menu_field[i]!=NULL) SDL_DestroySurface (gfx.menu_field[i]);
 		gfx.menu_field[i] = NULL;
 	}
 
@@ -411,7 +414,7 @@ static void gfx_load_fieldtype_menu () {
 		 * load background image
 		 */
 		if (ft == 0) { 
-			if (background != NULL) SDL_FreeSurface (background);
+			if (background != NULL) SDL_DestroySurface (background);
 			snprintf (filename, sizeof (filename), "%s/tileset/default/background.png", bman.datapath);
 			orgimg = IMG_Load (filename);
 			if (!orgimg) {
@@ -420,15 +423,15 @@ static void gfx_load_fieldtype_menu () {
 			}
 
 			tmpimg = gfx_copyfrom (orgimg, &rect);
-			SDL_FreeSurface (orgimg);
+			SDL_DestroySurface (orgimg);
 			orgimg = scale_image (tmpimg, GFX_MENUFIELDIMGSIZE, GFX_MENUFIELDIMGSIZE);
-			SDL_FreeSurface (tmpimg);
+			SDL_DestroySurface (tmpimg);
 			background = SDL_DisplayFormat (orgimg);
-			SDL_FreeSurface (orgimg);
+			SDL_DestroySurface (orgimg);
 		}
 		
 		if (ft == FT_death) {
-			if (background != NULL) SDL_FreeSurface (background);
+			if (background != NULL) SDL_DestroySurface (background);
 			snprintf (filename, sizeof (filename), "%s/tileset/default/powerbad.png", bman.datapath);
 			orgimg = IMG_Load (filename);
 			if (!orgimg) {
@@ -437,15 +440,15 @@ static void gfx_load_fieldtype_menu () {
 			}
 
 			tmpimg = gfx_copyfrom (orgimg, &rect);
-			SDL_FreeSurface (orgimg);
+			SDL_DestroySurface (orgimg);
 			orgimg = scale_image (tmpimg, GFX_MENUFIELDIMGSIZE, GFX_MENUFIELDIMGSIZE);
-			SDL_FreeSurface (tmpimg);
+			SDL_DestroySurface (tmpimg);
 			background = SDL_DisplayFormat (orgimg);
-			SDL_FreeSurface (orgimg);
+			SDL_DestroySurface (orgimg);
 		}
 		
 		if (ft == FT_fire) {
-			if (background != NULL) SDL_FreeSurface (background);
+			if (background != NULL) SDL_DestroySurface (background);
 			snprintf (filename, sizeof (filename), "%s/tileset/default/powerup.png", bman.datapath);
 			orgimg = IMG_Load (filename);
 			if (!orgimg) {
@@ -454,15 +457,15 @@ static void gfx_load_fieldtype_menu () {
 			}
 
 			tmpimg = gfx_copyfrom (orgimg, &rect);
-			SDL_FreeSurface (orgimg);
+			SDL_DestroySurface (orgimg);
 			orgimg = scale_image (tmpimg, GFX_MENUFIELDIMGSIZE, GFX_MENUFIELDIMGSIZE);
-			SDL_FreeSurface (tmpimg);
+			SDL_DestroySurface (tmpimg);
 			background = SDL_DisplayFormat (orgimg);
-			SDL_FreeSurface (orgimg);
+			SDL_DestroySurface (orgimg);
 		}
 
 		if (ft == FT_sp_trigger) {
-			if (background != NULL) SDL_FreeSurface (background);
+			if (background != NULL) SDL_DestroySurface (background);
 			snprintf (filename, sizeof (filename), "%s/tileset/default/powersp.png", bman.datapath);
 			orgimg = IMG_Load (filename);
 			if (!orgimg) {
@@ -471,11 +474,11 @@ static void gfx_load_fieldtype_menu () {
 			}
 
 			tmpimg = gfx_copyfrom (orgimg, &rect);
-			SDL_FreeSurface (orgimg);
+			SDL_DestroySurface (orgimg);
 			orgimg = scale_image (tmpimg, GFX_MENUFIELDIMGSIZE, GFX_MENUFIELDIMGSIZE);
-			SDL_FreeSurface (tmpimg);
+			SDL_DestroySurface (tmpimg);
 			background = SDL_DisplayFormat (orgimg);
-			SDL_FreeSurface (orgimg);
+			SDL_DestroySurface (orgimg);
 		}
 		
 		/*
@@ -491,19 +494,19 @@ static void gfx_load_fieldtype_menu () {
 		}
 		
 		tmpimg = gfx_copyfrom (orgimg, &rect);
-		SDL_FreeSurface (orgimg);
+		SDL_DestroySurface (orgimg);
 		orgimg = scale_image (tmpimg, GFX_MENUFIELDIMGSIZE, GFX_MENUFIELDIMGSIZE);
-		SDL_FreeSurface (tmpimg);
+		SDL_DestroySurface (tmpimg);
        	getRGBpixel (orgimg, 0, 0, &r, &g, &b);
-        SDL_SetColorKey (orgimg, SDL_TRUE, SDL_MapRGB (orgimg->format, r, g, b));
+        SDL_SetSurfaceColorKey (orgimg, true, SDL_MapSurfaceRGB (orgimg, r, g, b));
 		tmpimg = SDL_DisplayFormat (orgimg);
-		SDL_FreeSurface (orgimg);
+		SDL_DestroySurface (orgimg);
 		SDL_BlitSurface (tmpimg, NULL, gfx.menu_field[ft], NULL);
-		SDL_FreeSurface (tmpimg);
+		SDL_DestroySurface (tmpimg);
 	}
 	
 	if (background)
-		SDL_FreeSurface (background);
+		SDL_DestroySurface (background);
 }
 
 
@@ -513,39 +516,39 @@ gfx_shutdown ()
 	int i, j;
 	
 	for (i = 0; i < 9; i++) {
-		SDL_FreeSurface (menuimages[i]);
+		SDL_DestroySurface (menuimages[i]);
 		if (i < 3)
 			for (j = 0; j < 3; j++)	{
-				SDL_FreeSurface (menubuttonimages[j][i]);
-				if (j < 2) SDL_FreeSurface (menuentryimages[j][i]);
+				SDL_DestroySurface (menubuttonimages[j][i]);
+				if (j < 2) SDL_DestroySurface (menuentryimages[j][i]);
 			}
 		for (j = 0; j < 2; j++)
-			SDL_FreeSurface (menulistimages[j][i]);
+			SDL_DestroySurface (menulistimages[j][i]);
 	}
 
 	for (i = 0; i < gfx.player_gfx_count; i++) {
 		if (gfx.players[i].small_image != NULL) {
-			SDL_FreeSurface (gfx.players[i].small_image);
+			SDL_DestroySurface (gfx.players[i].small_image);
 			gfx.players[i].small_image = NULL;
 		}
 		if (gfx.players[i].menu_image != NULL) {
-			SDL_FreeSurface (gfx.players[i].menu_image);
+			SDL_DestroySurface (gfx.players[i].menu_image);
 			gfx.players[i].menu_image = NULL;
 		}
 	}
 	
 	if (gfx.ghost != NULL)
-		SDL_FreeSurface (gfx.ghost);
+		SDL_DestroySurface (gfx.ghost);
 	if (gfx.ghost_small != NULL)
-		SDL_FreeSurface (gfx.ghost_small);
+		SDL_DestroySurface (gfx.ghost_small);
 	
 	for (i = 0; i < FT_max; i++) if (gfx.menu_field[i] != NULL) {
-		SDL_FreeSurface (gfx.menu_field[i]);
+		SDL_DestroySurface (gfx.menu_field[i]);
 		gfx.menu_field[i] = NULL;
 	}
 	
-    SDL_FreeSurface (gfx.logo);
-    SDL_FreeSurface (gfx.menuselect.image);
+    SDL_DestroySurface (gfx.logo);
+    SDL_DestroySurface (gfx.menuselect.image);
     SDL_DestroyWindow (gfx.window);
     gfx.window = NULL;
     gfx.screen = NULL;
@@ -612,7 +615,7 @@ shade_pixel (SDL_Surface * s, int x, int y, int c)
       g,
       b;
     p = getpixel (s, x, y);
-    SDL_GetRGB (p, s->format, &r, &g, &b);
+    SDL_GetRGB (p, SDL_GetPixelFormatDetails (s->format), SDL_GetSurfacePalette (s), &r, &g, &b);
     if (c > 0) {
         if (((Sint16) r) + c < 256) {
             r += c;
@@ -648,7 +651,7 @@ shade_pixel (SDL_Surface * s, int x, int y, int c)
         else
             b = 0;
     }
-    p = SDL_MapRGB (s->format, r, g, b);
+    p = SDL_MapSurfaceRGB (s, r, g, b);
     putpixel (s, x, y, p);
 };
 
@@ -657,7 +660,7 @@ int
 gfx_locksurface (SDL_Surface * surface)
 {
     if (SDL_MUSTLOCK (surface))
-        if (SDL_LockSurface (surface) < 0) {
+        if (!SDL_LockSurface (surface)) {
             fprintf (stderr, "Can't lock screen: %s\n", SDL_GetError ());
             return -1;
         }

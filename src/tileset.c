@@ -120,10 +120,10 @@ tileset_load (char *tilesetname, int dx, int dy)
         scale_image (tmpimage, (tmpimage->w / GFX_IMGSIZE) * gfx.block.x,
                      gfx.fire.frames * gfx.block.y);
     getRGBpixel (tmpimage1, 0, 0, &r, &g, &b);
-    SDL_SetColorKey (tmpimage1, SDL_TRUE, SDL_MapRGB (tmpimage1->format, r, g, b));
+    SDL_SetSurfaceColorKey (tmpimage1, true, SDL_MapSurfaceRGB (tmpimage1, r, g, b));
     gfx.fire.image = SDL_DisplayFormat (tmpimage1);
-    SDL_FreeSurface (tmpimage);
-    SDL_FreeSurface (tmpimage1);
+    SDL_DestroySurface (tmpimage);
+    SDL_DestroySurface (tmpimage1);
 
     /* load the bomb */
     snprintf (fullname, sizeof (fullname), "%s/tileset/%s/bomb.png", bman.datapath, tileset);
@@ -142,10 +142,10 @@ tileset_load (char *tilesetname, int dx, int dy)
         scale_image (tmpimage, (tmpimage->w / GFX_IMGSIZE) * gfx.block.x,
                      gfx.bomb.frames * gfx.block.y);
     getRGBpixel (tmpimage1, 0, 0, &r, &g, &b);
-    SDL_SetColorKey (tmpimage1, SDL_TRUE, SDL_MapRGB (tmpimage1->format, r, g, b));
+    SDL_SetSurfaceColorKey (tmpimage1, true, SDL_MapSurfaceRGB (tmpimage1, r, g, b));
     gfx.bomb.image = SDL_DisplayFormat (tmpimage1);
-    SDL_FreeSurface (tmpimage);
-    SDL_FreeSurface (tmpimage1);
+    SDL_DestroySurface (tmpimage);
+    SDL_DestroySurface (tmpimage1);
 
     /* load the powerup's image */
     for (i = 0; i < PWUP_max; i++) {
@@ -176,10 +176,10 @@ tileset_load (char *tilesetname, int dx, int dy)
         tmpimage1 =
             scale_image (tmpimage, (tmpimage->w / GFX_IMGSIZE) * gfx.block.x,
                          gfx.powerup[i].frames * gfx.block.y);
-        SDL_SetColorKey (tmpimage1, SDL_TRUE, SDL_MapRGB (tmpimage1->format, 255, 0, 255));
+        SDL_SetSurfaceColorKey (tmpimage1, true, SDL_MapSurfaceRGB (tmpimage1, 255, 0, 255));
         gfx.powerup[i].image = SDL_DisplayFormat (tmpimage1);
-        SDL_FreeSurface (tmpimage);
-        SDL_FreeSurface (tmpimage1);
+        SDL_DestroySurface (tmpimage);
+        SDL_DestroySurface (tmpimage1);
     }
     /* loading the field images */
     for (i = 0; i < FT_max; i++) {
@@ -214,10 +214,10 @@ tileset_load (char *tilesetname, int dx, int dy)
                 r = g = b = 255;
             else
                 getRGBpixel (tmpimage1, 0, 0, &r, &g, &b);
-            SDL_SetColorKey (tmpimage1, SDL_TRUE, SDL_MapRGB (tmpimage1->format, r, g, b));
+            SDL_SetSurfaceColorKey (tmpimage1, true, SDL_MapSurfaceRGB (tmpimage1, r, g, b));
             gfx.field[i].image = SDL_DisplayFormat (tmpimage1);
-            SDL_FreeSurface (tmpimage1);
-            SDL_FreeSurface (tmpimage);
+            SDL_DestroySurface (tmpimage1);
+            SDL_DestroySurface (tmpimage);
         }
     }
 };
@@ -230,16 +230,16 @@ tileset_free ()
 
     for (i = 0; i < FT_max; i++) {
         if (gfx.field[i].image != NULL)
-            SDL_FreeSurface (gfx.field[i].image);
+            SDL_DestroySurface (gfx.field[i].image);
         gfx.field[i].image = NULL;
     }
     if (gfx.bomb.image != NULL)
-        SDL_FreeSurface (gfx.bomb.image);
+        SDL_DestroySurface (gfx.bomb.image);
     if (gfx.fire.image != NULL)
-        SDL_FreeSurface (gfx.fire.image);
+        SDL_DestroySurface (gfx.fire.image);
     for (i = 0; i < PWUP_max; i++)
         if (gfx.powerup[i].image != NULL)
-            SDL_FreeSurface (gfx.powerup[i].image);
+            SDL_DestroySurface (gfx.powerup[i].image);
 
     gfx.bomb.image = NULL;
     gfx.fire.image = NULL;

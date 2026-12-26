@@ -89,7 +89,7 @@
 
 #define UINT16_HALF 32767
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 enum _backgound {               // to load some diffrent logos.. 
         BG_start = 0,

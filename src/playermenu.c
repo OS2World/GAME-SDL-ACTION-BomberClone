@@ -97,7 +97,7 @@ int playermenu_selgfx (int pl_nr) {
 	_menu *menu;
 	int selgfx, eventstate;
     SDL_Event event;
-    const Uint8 *keys;
+    const bool *keys;
 	int done = 0;
 
 	if (pl_nr < 0 || pl_nr >= MAX_PLAYERS)
@@ -132,19 +132,19 @@ int playermenu_selgfx (int pl_nr) {
 
         if (eventstate) {
             switch (event.type) {
-            case (SDL_QUIT):
+            case (SDL_EVENT_QUIT):
                 bman.state = GS_quit;
                 done = 1;
 				menu_delete (menu);
 				return -1;
                 break;
-            case (SDL_KEYDOWN): 
+            case (SDL_EVENT_KEY_DOWN): 
 				/* 
 				 * go to the next gfx or the preview one 
 				 */
-                if (event.key.keysym.sym == SDLK_TAB) {
+                if (event.key.key == SDLK_TAB) {
                     keys = SDL_GetKeyboardState (NULL);
-                    if (keys[SDL_GetScancodeFromKey(SDLK_LSHIFT)] || keys[SDL_GetScancodeFromKey(SDLK_RSHIFT)]) {
+                    if (keys[SDL_GetScancodeFromKey(SDLK_LSHIFT, NULL)] || keys[SDL_GetScancodeFromKey(SDLK_RSHIFT, NULL)]) {
                         if ((--selgfx) < 0)
 							selgfx = gfx.player_gfx_count-1;
 					}
@@ -157,18 +157,18 @@ int playermenu_selgfx (int pl_nr) {
 				/*
 				 * cursor keys for gfx selection
 				 */
-                if (event.key.keysym.sym == SDLK_UP && selgfx >= 4)
+                if (event.key.key == SDLK_UP && selgfx >= 4)
 					selgfx -= 4;
-                if (event.key.keysym.sym == SDLK_DOWN && selgfx < gfx.player_gfx_count-4)
+                if (event.key.key == SDLK_DOWN && selgfx < gfx.player_gfx_count-4)
 					selgfx += 4;
-                if (event.key.keysym.sym == SDLK_RIGHT && selgfx < gfx.player_gfx_count-1)
+                if (event.key.key == SDLK_RIGHT && selgfx < gfx.player_gfx_count-1)
 					selgfx++;
-                if (event.key.keysym.sym == SDLK_LEFT && selgfx > 0)
+                if (event.key.key == SDLK_LEFT && selgfx > 0)
 					selgfx--;
 				/*
 				 * do not select any gfx
 				 */
-                else if (event.key.keysym.sym == SDLK_ESCAPE) {
+                else if (event.key.key == SDLK_ESCAPE) {
                     selgfx = -1;
 					done = 2;
 					break;
@@ -176,10 +176,10 @@ int playermenu_selgfx (int pl_nr) {
 				/*
 				 * select the current gfx if aviable
 				 */
-				else if (event.key.keysym.sym == SDLK_RETURN
-					|| event.key.keysym.sym == SDLK_LCTRL || event.key.keysym.sym == SDLK_RCTRL 
-					|| event.key.keysym.sym == keyb_gamekeys.keycode[BCPK_drop] || event.key.keysym.sym == keyb_gamekeys.keycode[BCPK_special] 
-					|| event.key.keysym.sym == keyb_gamekeys.keycode[BCPK_max + BCPK_drop] || event.key.keysym.sym == keyb_gamekeys.keycode[BCPK_max + BCPK_special]) {
+				else if (event.key.key == SDLK_RETURN
+					|| event.key.key == SDLK_LCTRL || event.key.key == SDLK_RCTRL 
+					|| event.key.key == keyb_gamekeys.keycode[BCPK_drop] || event.key.key == keyb_gamekeys.keycode[BCPK_special] 
+					|| event.key.key == keyb_gamekeys.keycode[BCPK_max + BCPK_drop] || event.key.key == keyb_gamekeys.keycode[BCPK_max + BCPK_special]) {
 						done = 1;
 					break;
 				}

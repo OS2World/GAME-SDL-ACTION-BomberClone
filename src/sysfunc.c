@@ -31,16 +31,16 @@ int
 s_fetchevent (SDL_Event *event)
 {
 	if (SDL_PollEvent (event)) {
-		if (event->type == SDL_KEYDOWN) {
+		if (event->type == SDL_EVENT_KEY_DOWN) {
 			SDL_Keymod mod = SDL_GetModState ();
-			if (event->key.keysym.sym == SDLK_x && (mod & KMOD_CTRL)) {
+			if (event->key.key == SDLK_X && (mod & SDL_KMOD_CTRL)) {
 				bman.state = GS_quit;
 				return 0;
 			}
-			if (event->key.keysym.sym == SDLK_RETURN && (mod & KMOD_ALT)) {
+			if (event->key.key == SDLK_RETURN && (mod & SDL_KMOD_ALT)) {
 				gfx.fullscreen = !gfx.fullscreen;
 				SDL_SetWindowFullscreen (gfx.window,
-					gfx.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+					gfx.fullscreen != 0);
 				gfx_present ();
 				return 0;
 			}

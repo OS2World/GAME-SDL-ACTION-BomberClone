@@ -7,10 +7,9 @@
 #include "bomberclone.h"
 
 #if HAVE_SDL_MIXER
-#include <SDL_mixer.h>
+#include <SDL3_mixer/SDL_mixer.h>
 #else
-#define Mix_Chunk void
-#define Mix_Music void
+#define MIX_Audio void
 #endif
 
 enum _soundsample {
@@ -24,8 +23,8 @@ enum _soundsample {
 struct __snd {
 	unsigned char inited;
 
-	Mix_Chunk *sample[SND_max]; // henqvist
-	Mix_Music *music; // henqvist
+	MIX_Audio *sample[SND_max]; // henqvist
+	MIX_Audio *music; // henqvist
 
     int audio_rate;
     Uint16 audio_format;

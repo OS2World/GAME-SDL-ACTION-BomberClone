@@ -466,7 +466,7 @@ net_transmit_gamedata ()
         i,
         net_istep;              // network init step
     SDL_Event event;
-    const Uint8 *keys;
+    const bool *keys;
     Uint32 downtimestamp = 0;
 
     draw_logo ();
@@ -609,7 +609,7 @@ net_transmit_gamedata ()
 
         if (s_fetchevent (&event) != 0)
             switch (event.type) {
-            case (SDL_QUIT):
+            case (SDL_EVENT_QUIT):
                 bman.state = GS_quit;
                 bman.p_nr = -1;
                 done = 1;
@@ -617,7 +617,7 @@ net_transmit_gamedata ()
 
         keys = SDL_GetKeyboardState (NULL);
 
-        if (keys[SDL_GetScancodeFromKey(SDLK_ESCAPE)] && event.type == SDL_KEYDOWN) {
+        if (keys[SDL_GetScancodeFromKey(SDLK_ESCAPE, NULL)] && event.type == SDL_EVENT_KEY_DOWN) {
             done = 1;
             bman.p_nr = -1;
             bman.state = GS_startup;

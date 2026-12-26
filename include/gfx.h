@@ -72,8 +72,8 @@ struct __gfx {
 
 extern _gfx gfx;
 
-/* SDL2 compat: SDL_DisplayFormat converts to the window surface format */
-#define SDL_DisplayFormat(s) SDL_ConvertSurface((s), gfx.screen->format, 0)
+/* SDL1 compat: SDL_DisplayFormat converts to the window surface format */
+#define SDL_DisplayFormat(s) SDL_ConvertSurface((s), gfx.screen->format)
 
 
 // gfx.c

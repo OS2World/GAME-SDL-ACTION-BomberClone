@@ -8,6 +8,7 @@
 #include "player.h"
 #include "keyb.h"
 #include "single.h"
+#include "sound.h"
 
 _bomberclone bman;              // Holds GameData
 _player *players;				// holds all Playerdata
@@ -36,7 +37,7 @@ main (int argc, char **argv)
 	teams = malloc (sizeof (_team) * MAX_TEAMS);
 	gfxengine_init ();
 	
-    if (SDL_Init (SDL_INIT_VIDEO) != 0) {
+    if (!SDL_Init (SDL_INIT_VIDEO)) {
         d_printf ("Unable to init SDL: %s\n", SDL_GetError ());
         return (1);
     }
@@ -76,6 +77,8 @@ main (int argc, char **argv)
 	}
 
     gfx_shutdown ();
+    snd_shutdown ();
+    SDL_Quit ();
 
     return 0;
 };

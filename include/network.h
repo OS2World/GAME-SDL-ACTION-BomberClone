@@ -2,7 +2,7 @@
  * network.h file... for everything what have to do with the network stuff 
  */
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include "flyingitems.h"
 
 #ifndef _NETWORK_H_

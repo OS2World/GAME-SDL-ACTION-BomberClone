@@ -145,21 +145,21 @@ void menu_draw_entry (_menuitem *mi) {
  */
 int menu_event_entry (_menuitem *mi, SDL_Event *event) {
 	switch (event->type) {
-		case (SDL_KEYDOWN): /* key was pressed */
-			if (event->key.keysym.sym == SDLK_UP) 
+		case (SDL_EVENT_KEY_DOWN): /* key was pressed */
+			if (event->key.key == SDLK_UP) 
 				menu_focus_prev ((_menu *)mi->menu);
-			else if (event->key.keysym.sym == SDLK_DOWN) 
+			else if (event->key.key == SDLK_DOWN) 
 				menu_focus_next ((_menu *)mi->menu);
-			else if (event->key.keysym.sym == SDLK_RETURN || event->key.keysym.sym == SDLK_RCTRL || event->key.keysym.sym == SDLK_RCTRL)
+			else if (event->key.key == SDLK_RETURN || event->key.key == SDLK_RCTRL || event->key.key == SDLK_RCTRL)
 				menu_entry_save (mi);
-			else if (event->key.keysym.sym == SDLK_ESCAPE)
+			else if (event->key.key == SDLK_ESCAPE)
 				menu_entry_restore (mi);
 			else {
 				keybinput_loop (&mi->keybi, event);
 				menu_draw_entry (mi);
 			}
 			break;
-		case (SDL_KEYUP):
+		case (SDL_EVENT_KEY_UP):
 			keybinput_loop (&mi->keybi, event);
 			menu_draw_entry (mi);
 			break;

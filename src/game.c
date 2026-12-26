@@ -2,7 +2,7 @@
   game.c - procedures for the game. */
 
 #include <string.h>
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include "bomberclone.h"
 #include "gfx.h"
@@ -192,7 +192,7 @@ game_keys_loop ()
         if (keyb_gamekeys.state[BCK_fullscreen] && !keyb_gamekeys.old[BCK_fullscreen]) {
             /* Switch Fullscreen */
             gfx.fullscreen = !gfx.fullscreen;
-            SDL_SetWindowFullscreen (gfx.window, gfx.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+            SDL_SetWindowFullscreen (gfx.window, gfx.fullscreen != 0);
             gfx_present ();
             bman.updatestatusbar = 1; // force an update
         }
@@ -228,11 +228,16 @@ game_loop ()
     if (GT_MP) {
         net_game_fillsockaddr ();
     }
-    if ( SDL_InitSubSystem ( SDL_INIT_JOYSTICK ) < 0 )
+    if ( !SDL_InitSubSystem ( SDL_INIT_JOYSTICK ) )
         {
                 fprintf ( stderr, "Unable to initialize Joystick: %s\n", SDL_GetError() );
         }
-	 printf ( "%i joysticks found\n", SDL_NumJoysticks () );
+	{
+		int count = 0;
+
+		SDL_free (SDL_GetJoysticks (&count));
+		printf ("%i joysticks found\n", count);
+	}
 
     menu = NULL;
     bman.updatestatusbar = 1;   // force an update
@@ -257,10 +262,10 @@ game_loop ()
     }
 
     while (!done && (bman.state == GS_running || bman.state == GS_ready)) {
-	SDL_JoystickUpdate ();
+	SDL_UpdateJoysticks ();
         if ((eventstate = SDL_PollEvent (&event)) != 0)
             switch (event.type) {
-            case (SDL_QUIT):
+            case (SDL_EVENT_QUIT):
                 done = 1;
                 bman.state = GS_quit;
             }
@@ -863,7 +868,7 @@ game_showresult ()
 {
     char text[255];
     SDL_Event event;
-    const Uint8 *keys;
+    const bool *keys;
     int done = 0,
         keypressed = 0,
         x,
@@ -902,7 +907,7 @@ game_showresult ()
         /* do the keyboard handling */
         if (s_fetchevent (&event) != 0)
             switch (event.type) {
-            case (SDL_QUIT):
+            case (SDL_EVENT_QUIT):
                 bman.state = GS_quit;
                 bman.p_nr = -1;
                 done = 1;
@@ -910,7 +915,7 @@ game_showresult ()
 
         keys = SDL_GetKeyboardState (NULL);
 
-        if (keys[SDL_GetScancodeFromKey(SDLK_ESCAPE)] && event.type == SDL_KEYDOWN) {
+        if (keys[SDL_GetScancodeFromKey(SDLK_ESCAPE, NULL)] && event.type == SDL_EVENT_KEY_DOWN) {
             /* we want to quit */
             done = 1;
             bman.p_nr = -1;
@@ -918,23 +923,23 @@ game_showresult ()
             bman.state = GS_startup;
         }
 
-        if ((keys[SDL_GetScancodeFromKey(SDLK_RETURN)] || keys[SDL_GetScancodeFromKey(SDLK_LCTRL)] || keys[SDL_GetScancodeFromKey(SDLK_RCTRL)]) && (!keypressed)
-            && (event.type = SDL_KEYDOWN)) {
+        if ((keys[SDL_GetScancodeFromKey(SDLK_RETURN, NULL)] || keys[SDL_GetScancodeFromKey(SDLK_LCTRL, NULL)] || keys[SDL_GetScancodeFromKey(SDLK_RCTRL, NULL)]) && (!keypressed)
+            && (event.type = SDL_EVENT_KEY_DOWN)) {
             done = 1;
             keypressed = 1;
         }
 
-        if (keys[SDL_GetScancodeFromKey(SDLK_F8)] && event.type == SDL_KEYDOWN) {
+        if (keys[SDL_GetScancodeFromKey(SDLK_F8, NULL)] && event.type == SDL_EVENT_KEY_DOWN) {
             /* Switch Fullscreen */
             gfx.fullscreen = !gfx.fullscreen;
-            SDL_SetWindowFullscreen (gfx.window, gfx.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+            SDL_SetWindowFullscreen (gfx.window, gfx.fullscreen != 0);
             gfx_present ();
             bman.updatestatusbar = 1; // force an update
         }
 
-        if (event.type == SDL_KEYUP)
+        if (event.type == SDL_EVENT_KEY_UP)
             keypressed = 0;
-        else if (event.type == SDL_KEYDOWN)
+        else if (event.type == SDL_EVENT_KEY_DOWN)
             keypressed = 1;
 
         s_delay (25);

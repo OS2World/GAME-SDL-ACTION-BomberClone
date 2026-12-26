@@ -286,20 +286,20 @@ void menu_draw_list (_menuitem *mi) {
  */
 int menu_event_list (_menuitem *mi, SDL_Event *event) {
 	switch (event->type) {
-		case (SDL_KEYDOWN): /* key was pressed */
+		case (SDL_EVENT_KEY_DOWN): /* key was pressed */
 			mi->changed=1;
-			if (event->key.keysym.sym == SDLK_LEFT) 
+			if (event->key.key == SDLK_LEFT) 
 				menu_focus_prev ((_menu *)mi->menu);
-			else if (event->key.keysym.sym == SDLK_RIGHT) 
+			else if (event->key.key == SDLK_RIGHT) 
 				menu_focus_next ((_menu *)mi->menu);
-			else if (event->key.keysym.sym == SDLK_UP) 
+			else if (event->key.key == SDLK_UP) 
 				menu_list_select_prev (mi);
-			else if (event->key.keysym.sym == SDLK_DOWN) 
+			else if (event->key.key == SDLK_DOWN) 
 				menu_list_select_next (mi);
-			else if (event->key.keysym.sym == SDLK_RETURN || event->key.keysym.sym == SDLK_RCTRL || event->key.keysym.sym == SDLK_RCTRL)
+			else if (event->key.key == SDLK_RETURN || event->key.key == SDLK_RCTRL || event->key.key == SDLK_RCTRL)
 				return 1;
 			break;
-		case (SDL_KEYUP):
+		case (SDL_EVENT_KEY_UP):
 			keybinput_loop (&mi->keybi, event);
 //			menu_draw_entry (mi);
 			break;

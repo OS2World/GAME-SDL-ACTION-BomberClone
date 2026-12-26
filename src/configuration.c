@@ -1,7 +1,7 @@
 /* $Id: configuration.c,v 1.85 2009-11-28 13:11:51 stpohle Exp $
  * configuration */
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include "basic.h"
 #include "bomberclone.h"
@@ -119,7 +119,7 @@ config_init (int argc, char **argv)
     bman.minplayers = 0;
     snd.inited = 0;
     snd.audio_rate = 22050;
-    snd.audio_format = AUDIO_S16;
+    snd.audio_format = SDL_AUDIO_S16LE;
     snd.audio_channels = 2;
     snd.playmusic = 1;
     snd.playsound = 1;
@@ -164,7 +164,7 @@ config_init (int argc, char **argv)
     {
         SDL_Surface *tmp = icon_img;
         icon_img = scale_image (tmp, 32, 32);
-        SDL_FreeSurface (tmp);
+        SDL_DestroySurface (tmp);
     }
 #endif
     SDL_SetWindowIcon (gfx.window, icon_img);

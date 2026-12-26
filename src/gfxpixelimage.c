@@ -13,7 +13,7 @@ getRGBpixel (SDL_Surface * surface, int x, int y, int *R, int *G, int *B)
 
     /* Lock the screen for direct access to the pixels */
     if (SDL_MUSTLOCK (surface))
-        if (SDL_LockSurface (surface) < 0) {
+        if (!SDL_LockSurface (surface)) {
             fprintf (stderr, "Can't lock screen: %s\n", SDL_GetError ());
             return;
         }
@@ -21,7 +21,7 @@ getRGBpixel (SDL_Surface * surface, int x, int y, int *R, int *G, int *B)
     if (SDL_MUSTLOCK (surface)) {
         SDL_UnlockSurface (surface);
     }
-    SDL_GetRGB (pixel, surface->format, &r, &g, &b);
+    SDL_GetRGB (pixel, SDL_GetPixelFormatDetails (surface->format), SDL_GetSurfacePalette (surface), &r, &g, &b);
     *R = r;
     *G = g;
     *B = b;
@@ -32,7 +32,7 @@ getRGBpixel (SDL_Surface * surface, int x, int y, int *R, int *G, int *B)
 Uint32
 getpixel (SDL_Surface * surface, int x, int y)
 {
-    int bpp = surface->format->BytesPerPixel;
+    int bpp = SDL_BYTESPERPIXEL (surface->format);
 
     /* Here p is the address to the pixel we want to retrieve */
     Uint8 *p = (Uint8 *) surface->pixels + y * surface->pitch + x * bpp;
@@ -58,7 +58,7 @@ static inline Uint32
 getpixel32 (SDL_Surface * surface, int x, int y)
 {
     /* Here p is the address to the pixel we want to retrieve */
-    Uint8 *p = (Uint8 *) surface->pixels + y * surface->pitch + x * surface->format->BytesPerPixel;
+    Uint8 *p = (Uint8 *) surface->pixels + y * surface->pitch + x * SDL_BYTESPERPIXEL (surface->format);
     return *(Uint32 *) p;
 };
 
@@ -67,7 +67,7 @@ static inline Uint32
 getpixel24 (SDL_Surface * surface, int x, int y)
 {
     /* Here p is the address to the pixel we want to retrieve */
-    Uint8 *p = (Uint8 *) surface->pixels + y * surface->pitch + x * surface->format->BytesPerPixel;;
+    Uint8 *p = (Uint8 *) surface->pixels + y * surface->pitch + x * SDL_BYTESPERPIXEL (surface->format);;
 #if SDL_BYTEORDER == SDL_BIG_ENDIAN
         return p[0] << 16 | p[1] << 8 | p[2];
 #else
@@ -80,7 +80,7 @@ static inline Uint32
 getpixel16 (SDL_Surface * surface, int x, int y)
 {
     /* Here p is the address to the pixel we want to retrieve */
-    Uint8 *p = (Uint8 *) surface->pixels + y * surface->pitch + x * surface->format->BytesPerPixel;
+    Uint8 *p = (Uint8 *) surface->pixels + y * surface->pitch + x * SDL_BYTESPERPIXEL (surface->format);
     return *(Uint16 *) p;
 };
 
@@ -90,7 +90,7 @@ inline void
 putpixel (SDL_Surface * surface, int x, int y, Uint32 pixel)
 {
     /* Here p is the address to the pixel we want to set */
-    int bpp = surface->format->BytesPerPixel;
+    int bpp = SDL_BYTESPERPIXEL (surface->format);
     Uint8 *p = (Uint8 *) surface->pixels + y * surface->pitch + x * bpp;
 
     switch (bpp) {
@@ -123,7 +123,7 @@ static inline void
 putpixel32 (SDL_Surface * surface, int x, int y, Uint32 pixel)
 {
     /* Here p is the address to the pixel we want to set */
-    Uint8 *p = (Uint8 *) surface->pixels + y * surface->pitch + x * surface->format->BytesPerPixel;
+    Uint8 *p = (Uint8 *) surface->pixels + y * surface->pitch + x * SDL_BYTESPERPIXEL (surface->format);
     *(Uint32 *) p = pixel;
 };
 
@@ -132,7 +132,7 @@ static inline void
 putpixel24 (SDL_Surface * surface, int x, int y, Uint32 pixel)
 {
     /* Here p is the address to the pixel we want to set */
-    Uint8 *p = (Uint8 *) surface->pixels + y * surface->pitch + x * surface->format->BytesPerPixel;
+    Uint8 *p = (Uint8 *) surface->pixels + y * surface->pitch + x * SDL_BYTESPERPIXEL (surface->format);
 #if SDL_BYTEORDER == SDL_BIG_ENDIAN
     p[0] = (pixel >> 16) & 0xff;
     p[1] = (pixel >> 8) & 0xff;
@@ -149,7 +149,7 @@ static inline void
 putpixel16 (SDL_Surface * surface, int x, int y, Uint32 pixel)
 {
     /* Here p is the address to the pixel we want to set */
-    Uint8 *p = (Uint8 *) surface->pixels + y * surface->pitch + x * surface->format->BytesPerPixel;
+    Uint8 *p = (Uint8 *) surface->pixels + y * surface->pitch + x * SDL_BYTESPERPIXEL (surface->format);
     *(Uint16 *) p = pixel;
 };
 
@@ -201,30 +201,14 @@ scale (short int *dpattern, short int x, short int y)
 SDL_Surface *
 scale_image (SDL_Surface *orginal, int newx, int newy)
 {
-    Uint32 rmask,
-      gmask,
-      bmask,
-      amask;
     SDL_Surface *surface;
     int y,
       x;
-	int bpp = orginal->format->BytesPerPixel;
+	int bpp = SDL_BYTESPERPIXEL (orginal->format);
     short int xpattern[SCALE_MAXRES];
     short int ypattern[SCALE_MAXRES];
 
-#if SDL_BYTEORDER == SDL_BIG_ENDIAN
-    rmask = 0xff000000;
-    gmask = 0x00ff0000;
-    bmask = 0x0000ff00;
-    amask = 0x000000ff;
-#else /*  */
-    rmask = 0x000000ff;
-    gmask = 0x0000ff00;
-    bmask = 0x00ff0000;
-    amask = 0xff000000;
-#endif /*  */
-
-    surface = SDL_CreateRGBSurface (0, newx, newy, 32, rmask, gmask, bmask, amask);
+    surface = SDL_CreateSurface (newx, newy, SDL_PIXELFORMAT_RGBA32);
     if (surface == NULL) {
         fprintf (stderr, "CreateRGBSurface failed: %s\n", SDL_GetError ());
         return NULL;
@@ -232,12 +216,12 @@ scale_image (SDL_Surface *orginal, int newx, int newy)
 
     /* Lock the screen for direct access to the pixels */
     if (SDL_MUSTLOCK (surface))
-        if (SDL_LockSurface (surface) < 0) {
+        if (!SDL_LockSurface (surface)) {
             fprintf (stderr, "Can't lock screen: %s\n", SDL_GetError ());
             return NULL;
         }
     if (SDL_MUSTLOCK (orginal))
-        if (SDL_LockSurface (orginal) < 0) {
+        if (!SDL_LockSurface (orginal)) {
             fprintf (stderr, "Can't lock screen: %s\n", SDL_GetError ());
             if (SDL_MUSTLOCK (surface)) {
                 SDL_UnlockSurface (surface);
@@ -288,7 +272,7 @@ makegray_image (SDL_Surface * org)
     Uint32 pixel,
       transpixel = 0;
     SDL_Surface *dest;
-	int bpp = org->format->BytesPerPixel,
+	int bpp = SDL_BYTESPERPIXEL (org->format),
 	  y,
       x;
     Uint8 r,
@@ -296,9 +280,7 @@ makegray_image (SDL_Surface * org)
       b,
       gray;
 
-	dest = SDL_CreateRGBSurface (SDL_SWSURFACE, org->w, org->h, org->format->BitsPerPixel,
-                                 org->format->Rmask, org->format->Gmask,
-                                 org->format->Bmask, org->format->Amask);
+	dest = SDL_CreateSurface (org->w, org->h, org->format);
     if (dest == NULL) {
         fprintf (stderr, "CreateRGBSurface failed: %s\n", SDL_GetError ());
         return NULL;
@@ -306,12 +288,12 @@ makegray_image (SDL_Surface * org)
 
     /* Lock the screen for direct access to the pixels */
     if (SDL_MUSTLOCK (dest))
-        if (SDL_LockSurface (dest) < 0) {
+        if (!SDL_LockSurface (dest)) {
             fprintf (stderr, "Can't lock screen: %s\n", SDL_GetError ());
             return NULL;
         }
     if (SDL_MUSTLOCK (org)) {
-        if (SDL_LockSurface (org) < 0) {
+        if (!SDL_LockSurface (org)) {
             fprintf (stderr, "Can't lock screen: %s\n", SDL_GetError ());
             if (SDL_MUSTLOCK (dest)) {
                 SDL_UnlockSurface (dest);
@@ -327,9 +309,9 @@ makegray_image (SDL_Surface * org)
 					if (x == 0 && y == 0)
 						transpixel = pixel;
 					if (pixel != transpixel) {
-						SDL_GetRGB (pixel, org->format, &r, &g, &b);
+						SDL_GetRGB (pixel, SDL_GetPixelFormatDetails (org->format), SDL_GetSurfacePalette (org), &r, &g, &b);
 						gray = (r / 3 + g / 3 + b / 3);
-						pixel = SDL_MapRGB (dest->format, gray, gray, gray);
+						pixel = SDL_MapSurfaceRGB (dest, gray, gray, gray);
 					}
 					putpixel16 (dest, x, y, pixel);
 				}
@@ -341,9 +323,9 @@ makegray_image (SDL_Surface * org)
 					if (x == 0 && y == 0)
 						transpixel = pixel;
 					if (pixel != transpixel) {
-						SDL_GetRGB (pixel, org->format, &r, &g, &b);
+						SDL_GetRGB (pixel, SDL_GetPixelFormatDetails (org->format), SDL_GetSurfacePalette (org), &r, &g, &b);
 						gray = (r / 3 + g / 3 + b / 3);
-						pixel = SDL_MapRGB (dest->format, gray, gray, gray);
+						pixel = SDL_MapSurfaceRGB (dest, gray, gray, gray);
 					}
 					putpixel24 (dest, x, y, pixel);
 				}
@@ -355,9 +337,9 @@ makegray_image (SDL_Surface * org)
 					if (x == 0 && y == 0)
 						transpixel = pixel;
 					if (pixel != transpixel) {
-						SDL_GetRGB (pixel, org->format, &r, &g, &b);
+						SDL_GetRGB (pixel, SDL_GetPixelFormatDetails (org->format), SDL_GetSurfacePalette (org), &r, &g, &b);
 						gray = (r / 3 + g / 3 + b / 3);
-						pixel = SDL_MapRGB (dest->format, gray, gray, gray);
+						pixel = SDL_MapSurfaceRGB (dest, gray, gray, gray);
 					}
 					putpixel32 (dest, x, y, pixel);
 				}
@@ -374,7 +356,7 @@ makegray_image (SDL_Surface * org)
     if (SDL_MUSTLOCK (dest)) {
         SDL_UnlockSurface (dest);
     }
-    SDL_SetColorKey (dest, SDL_TRUE, transpixel);
+    SDL_SetSurfaceColorKey (dest, true, transpixel);
     return dest;
 };
 
@@ -386,9 +368,7 @@ gfx_quater_image (SDL_Surface * org1, SDL_Surface * org2, SDL_Surface * org3, SD
     int y,
       x;
 
-    dest = SDL_CreateRGBSurface (0, org1->w, org1->h, org1->format->BitsPerPixel,
-                                 org1->format->Rmask, org1->format->Gmask,
-                                 org1->format->Bmask, org1->format->Amask);
+    dest = SDL_CreateSurface (org1->w, org1->h, org1->format);
     if (dest == NULL) {
         fprintf (stderr, "CreateRGBSurface failed: %s\n", SDL_GetError ());
         return NULL;
@@ -396,12 +376,12 @@ gfx_quater_image (SDL_Surface * org1, SDL_Surface * org2, SDL_Surface * org3, SD
 
     /* Lock the screen for direct access to the pixels */
     if (SDL_MUSTLOCK (dest))
-        if (SDL_LockSurface (dest) < 0) {
+        if (!SDL_LockSurface (dest)) {
             fprintf (stderr, "Can't lock screen: %s\n", SDL_GetError ());
             return NULL;
         }
     if (SDL_MUSTLOCK (org1))
-        if (SDL_LockSurface (org1) < 0) {
+        if (!SDL_LockSurface (org1)) {
             fprintf (stderr, "Can't lock screen: %s\n", SDL_GetError ());
             if (SDL_MUSTLOCK (dest)) {
                 SDL_UnlockSurface (dest);
@@ -409,7 +389,7 @@ gfx_quater_image (SDL_Surface * org1, SDL_Surface * org2, SDL_Surface * org3, SD
             return NULL;
         }
     if (SDL_MUSTLOCK (org2))
-        if (SDL_LockSurface (org2) < 0) {
+        if (!SDL_LockSurface (org2)) {
             fprintf (stderr, "Can't lock screen: %s\n", SDL_GetError ());
             if (SDL_MUSTLOCK (dest)) {
                 SDL_UnlockSurface (dest);
@@ -417,7 +397,7 @@ gfx_quater_image (SDL_Surface * org1, SDL_Surface * org2, SDL_Surface * org3, SD
             return NULL;
         }
     if (SDL_MUSTLOCK (org3))
-        if (SDL_LockSurface (org3) < 0) {
+        if (!SDL_LockSurface (org3)) {
             fprintf (stderr, "Can't lock screen: %s\n", SDL_GetError ());
             if (SDL_MUSTLOCK (dest)) {
                 SDL_UnlockSurface (dest);
@@ -425,7 +405,7 @@ gfx_quater_image (SDL_Surface * org1, SDL_Surface * org2, SDL_Surface * org3, SD
             return NULL;
         }
     if (SDL_MUSTLOCK (org4))
-        if (SDL_LockSurface (org4) < 0) {
+        if (!SDL_LockSurface (org4)) {
             fprintf (stderr, "Can't lock screen: %s\n", SDL_GetError ());
             if (SDL_MUSTLOCK (dest)) {
                 SDL_UnlockSurface (dest);
@@ -488,9 +468,7 @@ SDL_Surface *gfx_copyfrom (SDL_Surface *img, SDL_Rect *rect) {
 		src = *rect;
 	
     res =
-        SDL_CreateRGBSurface (0, src.w, src.h, img->format->BitsPerPixel,
-                              img->format->Rmask, img->format->Gmask,
-                              img->format->Bmask, img->format->Amask);
+        SDL_CreateSurface (src.w, src.h, img->format);
 	
     dest.x = 0;
     dest.y = 0;

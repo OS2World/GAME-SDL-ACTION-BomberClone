@@ -14,20 +14,18 @@ GNU GPL v2 — see `COPYING` for the full text.
 ## Requirements
 
 - ArcaOS 5.x (or OS/2 Warp 4.5 with the appropriate runtime libraries)
-- SDL2
-- SDL2\_image (with PNG support)
-- SDL2\_mixer
+- SDL3 for ArcaOS (`sdl3.dll`, currently an alpha port)
+- SDL3\_image (`sdl3img.dll`)
+- SDL3\_mixer (`sdl3mix.dll`) built with libxmp, for the XM/MOD music
 
 ## How to Build
 
-Use the provided OS/2 makefile with GCC / EMX:
+Run `compile.cmd` (GCC / EMX).  It builds `bomberclone.exe`, copies the three
+SDL3 DLLs next to it and writes `compile.log`.
 
-```
-make -f makefile.os2
-```
-
-The build produces `bomberclone.exe`.  All source files are compiled with
-`-O2 -Wall` against the SDL2 headers found under `/@unixroot/usr/include/SDL2`.
+The makefile expects the SDL3 for OS/2 build tree in `../../LIBs/LIB-SDL3`;
+set `SDL3DIR` to use another location.  All source files are compiled with
+`-O2 -mstackrealign -Wall`.
 
 ## How to Run
 
@@ -48,23 +46,6 @@ Game data must be located in the `data/` subdirectory next to the executable.
 | Ctrl+X      | Quit                          |
 
 ## Known Issues
-
-### Music does not play
-
-The ArcaOS SDL2\_mixer package currently ships with only the `CMD` and `WAVE`
-decoders.  BomberClone's music files (`data/music/`) are in XM and MOD tracker
-format, which require the XMP, MIKMOD, or MODPLUG decoder — none of which are
-included.  As a result, background music is silent.
-
-**Workaround:** convert the XM/MOD files to WAV using
-[OpenMPT](https://openmpt.org/) (free, cross-platform):
-
-1. Open each file in OpenMPT.
-2. File → Export → Wave (22 050 Hz, 16-bit, stereo).
-3. Replace the originals in `data/music/` with the exported `.wav` files.
-
-The game will then play them through the WAVE decoder.  Sound effects are
-unaffected; they are already in WAV format.
 
 ### Network
 

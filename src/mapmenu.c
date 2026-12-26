@@ -310,7 +310,7 @@ mapinfo ()
 
         if (eventstate != 0)
             switch (event.type) {
-            case (SDL_QUIT):
+            case (SDL_EVENT_QUIT):
                 bman.state = GS_quit;
                 done = 1;
                 break;

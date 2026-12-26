@@ -2,7 +2,7 @@
 // Using Fonts in SDL
 
 #include <string.h>
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 #include "bomberclone.h"
 #include "font.h"
@@ -80,7 +80,7 @@ void font_load () {
 			exit (1);
 		}
 		
-		SDL_SetColorKey (tmp , SDL_TRUE, SDL_MapRGB (tmp->format, 255, 255, 255));
+		SDL_SetSurfaceColorKey (tmp , true, SDL_MapSurfaceRGB (tmp, 255, 255, 255));
 		raw = SDL_DisplayFormat (tmp);
 		
 		for (c = 0; c < COLOR_max; c++) {
@@ -128,16 +128,16 @@ void font_load () {
 			}
 			
 			font[i].image[c] = SDL_DisplayFormat (tmp);
-			SDL_SetColorKey (font[i].image[c] , SDL_TRUE, SDL_MapRGB (font[i].image[c]->format, 0,0,0));
-			SDL_FillRect (font[i].image[c], NULL, SDL_MapRGB (font[i].image[c]->format, r,g,b));
+			SDL_SetSurfaceColorKey (font[i].image[c] , true, SDL_MapSurfaceRGB (font[i].image[c], 0,0,0));
+			SDL_FillSurfaceRect (font[i].image[c], NULL, SDL_MapSurfaceRGB (font[i].image[c], r,g,b));
 			SDL_BlitSurface (raw, NULL, font[i].image[c], NULL);
 		}
 		
 		font[i].size.x = tmp->w / 16;
 		font[i].size.y = tmp->h / 16;
 		
-		SDL_FreeSurface (raw);
-		SDL_FreeSurface (tmp);
+		SDL_DestroySurface (raw);
+		SDL_DestroySurface (tmp);
 	}
 };
 
@@ -146,7 +146,7 @@ void font_free() {
 	int i, c;
 	
 	for (i = 0; i < 3; i++) for (c = 0; c < 7; c++) {
-		SDL_FreeSurface (font[i].image[c]);
+		SDL_DestroySurface (font[i].image[c]);
 		font[i].image[c] = NULL;
 	}
 };
