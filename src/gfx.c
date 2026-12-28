@@ -146,6 +146,31 @@ gfx_free_players ()
 }
 
 
+#include <unistd.h>
+
+/* Ctrl+X quits every game.  The game is asked to close first, so it can save;
+ * if it is still running after three seconds the process is ended. */
+static Uint32 SDLCALL quit_key_force(void *unused, SDL_TimerID id, Uint32 interval)
+{
+    (void)unused; (void)id; (void)interval;
+    _exit(0);
+    return 0;
+}
+
+static bool SDLCALL quit_key_watch(void *unused, SDL_Event *e)
+{
+    (void)unused;
+    if (e->type == SDL_EVENT_KEY_DOWN && !e->key.repeat && e->key.key == SDLK_X &&
+        (e->key.mod & SDL_KMOD_CTRL) && !(e->key.mod & SDL_KMOD_ALT)) {
+        SDL_Event quit;
+        SDL_zero(quit);
+        quit.type = SDL_EVENT_QUIT;
+        SDL_PushEvent(&quit);
+        SDL_AddTimer(3000, quit_key_force, NULL);
+    }
+    return true;
+}
+
 /* init the whole GFX Part */
 void
 gfx_init ()
@@ -167,6 +192,7 @@ gfx_init ()
         SDL_SetBooleanProperty (props, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, gfx.fullscreen != 0);
         gfx.window = SDL_CreateWindowWithProperties (props);
         SDL_DestroyProperties (props);
+        SDL_AddEventWatch (quit_key_watch, NULL);
         if (gfx.window == NULL) {
             d_printf ("Unable to create window: %s\n", SDL_GetError ());
             return;

@@ -5,6 +5,11 @@ ArcaOS / OS/2 port based on upstream version 0.11.9.
 
 ![BomberClone ScreenShot](/doc/BomberClone.png)
 
+## 0.12.0r2 (SDL3)
+
+* **Ctrl+X** quits the game.
+* **Alt+Enter** switches between full screen and window.
+
 ## Version
 
 **0.12.0** (SDL3), based on upstream 0.11.9.
